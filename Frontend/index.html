@@ -159,6 +159,9 @@
 
 <script>
   const $ = id => document.getElementById(id);
+  const API_BASE_URL = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? "http://127.0.0.1:8000"
+    : "https://email-summarization-agent.onrender.com";
   let data = null;
 
   // The model's list items may be strings or objects, so handle both.
@@ -251,13 +254,13 @@
     $("status").textContent = "Reading the email…";
     $("status").classList.add("loading");
     try {
-      const res = await fetch("/api/summarize", {
+      const res = await fetch(`${API_BASE_URL}/summarize`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email })
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Request failed.");
+      if (!res.ok) throw new Error(body.detail || body.error || "Request failed.");
       data = body;
       render(data);
       $("result").hidden = false;
@@ -265,7 +268,7 @@
     } catch (err) {
       reset();
       showError(err instanceof TypeError || err instanceof SyntaxError
-        ? "Could not reach the server. Is app.py still running?" : err.message);
+        ? "Could not reach the backend. Check its URL, deployment, and CORS settings." : err.message);
     } finally {
       setBusy(false);
     }
