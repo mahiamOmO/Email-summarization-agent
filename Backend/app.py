@@ -12,7 +12,7 @@ frontend_origins = [
     origin.strip().rstrip("/")
     for origin in os.getenv(
         "FRONTEND_ORIGINS",
-        "http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://127.0.0.1:3000",
+        "https://email-summarization-agent-frontend.vercel.app,http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://127.0.0.1:3000",
     ).split(",")
     if origin.strip()
 ]
@@ -35,7 +35,7 @@ def health_check():
     return {"status": "ok", "service": "email-summarization-agent"}
 
 
-@app.post("/api/summarize")
+@app.post("/summarize")
 def summarize(req: EmailRequest):
     if not req.email.strip():
         raise HTTPException(status_code=400, detail="email cannot be empty.")
