@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email Summarizer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Pacifico&display=swap">
+<style>
+  :root {
+    --bg:#fff0f7; --card:#fff; --field:#fff8fb; --text:#4a0e2e; --muted:#8c4a6b; --line:#ffcfe4;
+    --accent:#c4106a; --accent2:#e0218a; --on-accent:#fff; --soft:#ffe3f0;
+    --low:#137a4f; --low-bg:#e2f6ec; --medium:#8a5700; --medium-bg:#fdf0d5; --high:#b42336; --high-bg:#fde7ea;
+    --shadow:0 1px 2px rgba(190,20,110,.06), 0 14px 34px -12px rgba(190,20,110,.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#21091a; --card:#341029; --field:#2a0c21; --text:#ffe9f4; --muted:#e0a6c4; --line:#5e2349;
+      --accent:#ff7fc0; --accent2:#ffa6d5; --on-accent:#3a0620; --soft:#4b1739;
+      --low:#6fdba6; --low-bg:#14372a; --medium:#f0bd5c; --medium-bg:#3a2d12; --high:#ff95a0; --high-bg:#421d27;
+      --shadow:0 14px 34px -12px rgba(0,0,0,.6);
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); background:var(--bg); min-height:100vh;
+         font:15px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .hero { background:linear-gradient(120deg,#3b2bb5,#6a3fd0 55%,#a84bb8); color:#fff; padding:36px 16px 104px; }
+  .wrap { max-width:1140px; margin:0 auto; }
+  .brand { display:flex; gap:14px; align-items:center; }
+  .logo { width:48px; height:48px; flex:none; padding:11px; border-radius:14px;
+          background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); }
+  h1 { margin:0; font-size:28px; line-height:1.2; letter-spacing:-.02em; }
+  h2 { margin:0; font-size:15px; }
+  p { margin:0; }
+  .hero p { color:#e6e0ff; }
+  main { max-width:1172px; margin:-72px auto 0; padding:0 16px 40px; display:grid;
+         grid-template-columns:5fr 6fr; gap:22px; align-items:start; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:20px;
+                 box-shadow:var(--shadow); padding:24px; min-width:0; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+  textarea { width:100%; min-height:400px; resize:vertical; padding:16px; background:var(--field);
+             color:var(--text); font:inherit; border:1px solid var(--line); border-radius:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center; }
+  button, .file { font:inherit; font-weight:500; cursor:pointer; padding:9px 15px; border-radius:10px;
+                  border:1px solid var(--line); background:var(--card); color:var(--text); transition:.15s; }
+  button:hover:not(:disabled), .file:hover { border-color:var(--accent); background:var(--soft); }
+  button.link { padding:2px 8px; border:0; color:var(--accent); background:transparent; }
+  button.primary, button.primary:hover:not(:disabled) { margin-left:auto; padding:11px 24px; border:0;
+                  color:var(--on-accent); font-weight:700;
+                  background:linear-gradient(120deg,var(--accent),var(--accent2)); }
+  button.primary:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.08); }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible, .file:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+  .file input { position:absolute; opacity:0; width:1px; height:1px; }
+  #status { text-align:center; color:var(--muted); padding:150px 16px; }
+  #status::before { content:"✉"; display:block; width:72px; height:72px; margin:0 auto 14px;
+                    border-radius:50%; background:var(--soft); color:var(--accent); font-size:32px; line-height:72px; }
+  #status.loading::before { animation:pulse 1.1s ease-in-out infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.14); opacity:.55; } }
+  .badge { display:inline-block; padding:3px 14px; border-radius:99px; font-weight:700; font-size:13px;
+           background:var(--soft); }
+  .Low { color:var(--low); background:var(--low-bg); } .Medium { color:var(--medium); background:var(--medium-bg); }
+  .High { color:var(--high); background:var(--high-bg); }
+  #summary { font-size:17px; padding:14px 18px; background:var(--soft); border-radius:12px;
+             border-left:4px solid var(--accent); }
+  .block { margin-top:26px; overflow-wrap:anywhere; }
+  .block h2 { margin-bottom:10px; }
+  ul { list-style:none; margin:0; padding:0; }
+  #points li { position:relative; padding-left:28px; margin-bottom:8px; }
+  #points li::before { content:"✓"; position:absolute; left:0; color:var(--accent); font-weight:700; }
+  #actions li { display:flex; gap:12px; align-items:center; padding:10px 14px; margin-bottom:8px;
+                border:1px solid var(--line); border-radius:12px; }
+  .avatar { flex:none; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+            background:var(--soft); color:var(--accent); font-weight:700; font-size:13px; }
+  .who { display:block; font-size:12px; color:var(--muted); line-height:1.3; }
+  #deadlines li { position:relative; padding:0 0 14px 26px; }
+  #deadlines li::before { content:""; position:absolute; left:3px; top:7px; width:10px; height:10px;
+                          border-radius:50%; background:var(--accent); }
+  #deadlines li:not(:last-child)::after { content:""; position:absolute; left:7px; top:20px; bottom:-3px;
+                                          width:2px; background:var(--line); }
+  #deadlines strong { margin-right:10px; }
+  #error:not([hidden]) { color:var(--high); background:var(--high-bg); padding:10px 14px; border-radius:10px; margin-top:12px; }
+  [hidden] { display:none !important; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } textarea { min-height:260px; } #status { padding:40px 8px; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  /* Pink theme */
+  .hero { background:radial-gradient(rgba(255,255,255,.22) 2px, transparent 2.5px) 0 0/26px 26px,
+                     linear-gradient(120deg,#b80f62,#e0218a 55%,#f4489f); }
+  .hero p { color:#fff; font-weight:600; }
+  body { font-family:Nunito, "Trebuchet MS", system-ui, sans-serif; }
+  h1 { font-family:Pacifico, "Brush Script MT", cursive; font-weight:400; font-size:36px; line-height:1.35; }
+  h1::after { content:" ✨"; font-family:system-ui; font-size:24px; }
+  section.card { border-width:2px; border-radius:28px; }
+  textarea { border-radius:18px; border-width:2px; }
+  button, .file { border-radius:99px; border-width:2px; }
+  button.link { border:0; }
+  #status::before { content:"♥"; }
+  #points li::before { content:"♥"; }
+  @media (max-width:600px) {
+    .hero { padding:24px 16px 92px; }
+    .brand { gap:12px; align-items:flex-start; }
+    .logo { width:42px; height:42px; padding:9px; }
+    h1 { font-size:clamp(28px, 8vw, 34px); line-height:1.2; }
+    .hero p { font-size:14px; line-height:1.45; }
+    main { margin-top:-62px; padding:0 12px 24px; gap:14px; }
+    section.card { padding:18px 16px; border-radius:22px; }
+    .head { align-items:flex-start; }
+    textarea { min-height:240px; padding:13px; font-size:16px; }
+    .file, .row button { min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+    .row > button.primary { flex:1 1 100%; margin-left:0; }
+    #summary { padding:12px 14px; font-size:16px; }
+    #actions li { align-items:flex-start; gap:10px; padding:10px; }
+    #actions li > div { min-width:0; overflow-wrap:anywhere; }
+    #deadlines strong { margin-right:4px; }
+    #result .row button { flex:1 1 8rem; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap brand">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+    <div>
+      <h1>Email Summarizer</h1>
+      <p>Turn a long email into clear actions and deadlines.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="head">
+      <h2><label for="email">Your email</label></h2>
+      <button type="button" id="sample" class="link">Try a sample</button>
+    </div>
+    <textarea id="email" placeholder="Paste your email here…"></textarea>
+    <div class="row">
+      <label class="file">Open .txt file<input type="file" id="file" accept=".txt,text/plain"></label>
+      <button type="button" id="clear">Clear</button>
+      <button type="button" id="go" class="primary">Summarize</button>
+    </div>
+    <p id="error" role="alert" hidden></p>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <p id="status">Your summary will appear here.</p>
+    <div id="result" hidden>
+      <div class="head"><h2>Summary</h2><span id="urgency" class="badge"></span></div>
+      <p id="summary"></p>
+      <div class="block"><h2>Action items</h2><ul id="actions"></ul></div>
+      <div class="block"><h2>Deadlines</h2><ul id="deadlines"></ul></div>
+      <div class="block"><h2>Key points</h2><ul id="points"></ul></div>
+      <div class="row">
+        <button type="button" id="copy">Copy text</button>
+        <button type="button" id="dl-txt">Download .txt</button>
+        <button type="button" id="dl-json">Download .json</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let data = null;
+
+  // The model's list items may be strings or objects, so handle both.
+  const asText = x => x && typeof x === "object" ? Object.values(x).join(": ") : String(x);
+  const asList = x => Array.isArray(x) ? x : x ? [x] : [];
+  const asAction = a => a && typeof a === "object"
+    ? { who: a.who || "Unassigned", what: a.what || a.task || a.action || asText(a) }
+    : { who: "", what: String(a) };
+
+  // textContent only: email content must never be interpreted as HTML.
+  function el(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+
+  function fillList(id, items) {
+    const list = asList(items);
+    $(id).replaceChildren(...(list.length ? list.map(i => el("li", asText(i))) : [el("li", "None")]));
+  }
+
+  function render(d) {
+    const level = ["Low", "Medium", "High"].find(l => l.toLowerCase() === String(d.urgency).toLowerCase());
+    $("urgency").textContent = "Urgency: " + (level || d.urgency || "Unknown");
+    $("urgency").className = "badge " + (level || "");
+    $("summary").textContent = d.summary || "";
+    fillList("points", d.key_points);
+
+    const rows = asList(d.action_items).map(item => {
+      const { who, what } = asAction(item);
+      const li = document.createElement("li");
+      const avatar = el("span", (who || "?").split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase());
+      avatar.className = "avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      const body = document.createElement("div");
+      const name = el("span", who || "Unassigned");
+      name.className = "who";
+      body.append(name, el("span", what));
+      li.append(avatar, body);
+      return li;
+    });
+    $("actions").replaceChildren(...(rows.length ? rows : [el("li", "None")]));
+
+    // Show "March 5 (Design)" as a bold date followed by its label.
+    const dates = asList(d.deadlines).map(item => {
+      const text = asText(item);
+      const match = text.match(/^(.*?)\s*\((.*)\)$/);
+      if (!match) return el("li", text);
+      const li = document.createElement("li");
+      li.append(el("strong", match[1]), el("span", match[2]));
+      return li;
+    });
+    $("deadlines").replaceChildren(...(dates.length ? dates : [el("li", "None")]));
+  }
+
+  function asReport(d) {
+    const bullets = items => asList(items).map(i => "- " + asText(i)).join("\n") || "- None";
+    const actions = asList(d.action_items).map(asAction)
+      .map(a => "- " + (a.who ? a.who + ": " : "") + a.what).join("\n") || "- None";
+    return `SUMMARY:\n${d.summary || ""}\n\nKEY POINTS:\n${bullets(d.key_points)}\n\n` +
+           `ACTION ITEMS:\n${actions}\n\nDEADLINES:\n${bullets(d.deadlines)}\n\nURGENCY: ${d.urgency}\n`;
+  }
+
+  function showError(message) {
+    $("error").textContent = message;
+    $("error").hidden = !message;
+  }
+
+  // Hide an old summary once the email changes, so the two never disagree.
+  function reset() {
+    data = null;
+    $("result").hidden = true;
+    $("status").hidden = false;
+    $("status").classList.remove("loading");
+    $("status").textContent = "Your summary will appear here.";
+    showError("");
+  }
+
+  function setBusy(busy) {
+    for (const id of ["go", "clear", "file", "email", "sample"]) $(id).disabled = busy;
+    $("go").textContent = busy ? "Summarizing…" : "Summarize";
+  }
+
+  async function summarize() {
+    if ($("go").disabled) return;
+    const email = $("email").value;
+    reset();
+    if (!email.trim()) return showError("Paste an email first.");
+    setBusy(true);
+    $("status").textContent = "Reading the email…";
+    $("status").classList.add("loading");
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Request failed.");
+      data = body;
+      render(data);
+      $("result").hidden = false;
+      $("status").hidden = true;
+    } catch (err) {
+      reset();
+      showError(err instanceof TypeError || err instanceof SyntaxError
+        ? "Could not reach the server. Is app.py still running?" : err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  $("sample").onclick = () => { $("email").value = "Subject: Project Timeline Update\n\nHi team,\n\nWe reviewed the Q1 project timeline and there are a few updates.\n\nThe client has requested that the initial prototype be delivered by March 10 instead of March 20.\nThis means design needs to finalize assets by March 5 at the latest.\n\nEngineering should prioritize API integration this week.\nWe\u2019ll review progress in Friday\u2019s sync.\n\nLet me know if there are concerns.\n\nThanks,\nSarah"; reset(); };
+  $("go").onclick = summarize;
+  $("email").oninput = reset;
+  $("email").onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") summarize(); };
+  $("clear").onclick = () => { $("email").value = ""; reset(); $("email").focus(); };
+  $("file").onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    $("email").value = await file.text();
+    e.target.value = "";
+    reset();
+  };
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(asReport(data));
+      $("copy").textContent = "Copied";
+    } catch {
+      $("copy").textContent = "Copy failed";
+    }
+    setTimeout(() => $("copy").textContent = "Copy text", 1500);
+  };
+  $("dl-txt").onclick = () => download("summary.txt", asReport(data), "text/plain");
+  $("dl-json").onclick = () => download("summary.json", JSON.stringify(data, null, 2), "application/json");
+</script>
+</body>
+</html>
